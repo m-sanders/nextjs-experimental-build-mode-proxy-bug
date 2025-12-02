@@ -1,36 +1,43 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Getting Started
+## Bug Reproduction: Experimental Build Mode with `proxy.ts`
 
-First, run the development server:
+This repository demonstrates a bug in Next.js 16.0.6 where the experimental build mode crashes when using a `proxy.ts` file.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+### The Issue
+
+The experimental build mode is currently broken when using a `proxy.ts` file. Next.js build internals rename `proxy.js` and the related `proxy.js.nft.json` to `middleware.*` files during the `compile` step. However, when the `generate` step attempts to do the same rename, it crashes because the files have already been renamed.
+
+### Error Message
+
+```
+Error: ENOENT: no such file or directory, rename '/Users/me/code/next-16-experimental-build-mode/.next/server/proxy.js' -> '/Users/me/code/next-16-experimental-build-mode/.next/server/middleware.js'
+    at ignore-listed frames {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'rename',
+  path: '/Users/me/code/next-16-experimental-build-mode/.next/server/proxy.js',
+  dest: '/Users/me/code/next-16-experimental-build-mode/.next/server/middleware.js'
+}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Reproduction Steps
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. Run the experimental build:
+   ```bash
+   npm run build
+   ```
 
-## Learn More
+3. The build will fail during the `generate` step with the ENOENT error above.
 
-To learn more about Next.js, take a look at the following resources:
+### Workaround
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+One of the following workarounds can be used:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Don't use `proxy.ts`**: Rename `proxy.ts` back to `middleware.ts` to avoid the issue.
+2. **Manually rename build artifacts**: After the `compile` step completes but before `generate` runs, rename the build artifacts back from `middleware.js` to `proxy.js`.
