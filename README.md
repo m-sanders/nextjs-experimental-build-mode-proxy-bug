@@ -28,12 +28,17 @@ Error: ENOENT: no such file or directory, rename '/Users/me/code/next-16-experim
    npm install
    ```
 
-2. Run the experimental build:
+2. Run the compile step (this will succeed):
    ```bash
-   npm run build
+   npm run build:compile
    ```
 
-3. The build will fail during the `generate` step with the ENOENT error above.
+3. Run the generate step (this will fail):
+   ```bash
+   npm run build:generate
+   ```
+
+4. The `generate` step will fail with the ENOENT error above because `proxy.js` was already renamed to `middleware.js` during the `compile` step.
 
 ### Workaround
 
